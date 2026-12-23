@@ -1,0 +1,22 @@
+article:has(#music:not([hidden])){width:min(960px,94%);height:min(760px,93%);padding:0;border:0;background:transparent;box-shadow:none}
+article:has(#music:not([hidden])) #close{color:#322216;background:transparent;border:1px solid #583a2444;top:3%;right:3%}
+#music{color:#281b10;background:radial-gradient(ellipse at center,#f1dfbb 20%,#ddc396 88%,#b4905f);box-shadow:0 6px 0 -2px #b4996f,0 10px 0 -4px #f3dab1,0 22px 60px #000c;padding:2.5% 4%;position:relative;isolation:isolate;container-type:size}
+#music:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(95deg,#56331411,transparent 38%,#43200614 39%,#fff2 39.5%,transparent 41%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' filter='url(%23f)' opacity='.24' d='M0 0h170v170H0z'/%3E%3C/svg%3E");mix-blend-mode:multiply}
+#mast{font:bold min(7cqw,10cqh) Georgia;letter-spacing:-.065em;line-height:1.14}
+#strap,#pager{display:flex;width:100%;align-items:center;justify-content:space-between;border-block:3px double #382614;padding:.65em 0;font:600 clamp(9px,1.4cqw,13px) monospace;letter-spacing:.06em;text-transform:uppercase}
+#columns{min-height:0;flex:1;display:grid;width:100%;grid-template-columns:36% 64%;margin:2% 0}
+#columns aside{min-height:0;display:flex;align-items:center;flex-direction:column;padding-right:8%;border-right:1px solid #281b1099}
+#portrait{width:100%;height:46%;object-fit:cover;filter:grayscale(1) contrast(1.35);mix-blend-mode:multiply;box-shadow:none;border:1px solid #382614;margin:0}
+#headline{font:bold min(3.9cqw,5.5cqh) Georgia;line-height:1.05;margin:5% 0 3%;max-height:24%;overflow:hidden;overflow-wrap:anywhere}
+#by{font:italic min(2.6cqw,4cqh) Georgia;max-height:12%;overflow:hidden}
+#music canvas{height:21%;border-radius:0;margin-top:auto;filter:grayscale(1) invert(1) contrast(1.5);mix-blend-mode:multiply}
+#lines{margin:0;white-space:normal;font:normal min(3.1cqw,4.25cqh)/1.32 Georgia;color:#453323;padding:0 0 0 7%;text-align:left;align-content:safe center}
+.leaf{transform-origin:left center}
+.leaf div{margin-bottom:.36em}
+#lines span{display:inline-block;font:inherit;color:#604a32;transition:transform .15s ease-out}
+#lines span.read{color:#221508}
+#lines span.sing{transform:translateY(-.07em) scale(1.05);color:#932d0a;background:linear-gradient(90deg,#b76b2d59 var(--fill),transparent var(--fill)) bottom/100% 24% no-repeat}
+#pager{border-bottom:0;padding-bottom:0;gap:1em}
+#pager button{font:inherit;border:1px solid #775837;background:transparent;border-radius:3px;padding:7px 12px;color:inherit;backdrop-filter:none}
+#pager button:disabled{opacity:.3}
+#pager button:not(:disabled):hover{color:#efdbb4;background:#382614}

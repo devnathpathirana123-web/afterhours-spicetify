@@ -1,0 +1,5 @@
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>local.afterhours.meter</string>
+<key>CFBundleName</key><string>Afterhours Meter</string>
+<key>NSAudioCaptureUsageDescription</key><string>Show live Spotify frequency levels in your listening room. No audio is saved.</string>
+</dict></plist>
