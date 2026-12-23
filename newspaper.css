@@ -13,9 +13,16 @@ article:has(#music:not([hidden])) #close{color:#322216;background:transparent;bo
 #lines{margin:0;white-space:normal;font:normal min(3.1cqw,4.25cqh)/1.32 Georgia;color:#453323;padding:0 0 0 7%;text-align:left;align-content:safe center}
 .leaf{transform-origin:left center}
 .leaf div{margin-bottom:.36em}
-#lines span{display:inline-block;font:inherit;color:#604a32;transition:transform .15s ease-out}
+#lines{padding:0 4% 0 6%;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;line-height:1.46}
+#lines span{display:inline-block;position:relative;font:inherit;color:#604a32;transition:transform .13s ease-out;margin:0 .23em;isolation:isolate}
+#lines em{font:inherit;font-style:normal}
 #lines span.read{color:#221508}
-#lines span.sing{transform:translateY(-.07em) scale(1.05);color:#932d0a;background:linear-gradient(90deg,#b76b2d59 var(--fill),transparent var(--fill)) bottom/100% 24% no-repeat}
+#lines span.sing{transform:translateY(-.075em) scale(var(--pop));color:#ffe9bb;z-index:3;text-shadow:0 1px 2px #43170877}
+#lines span.sing:before{content:'';position:absolute;inset:.1em -.19em .07em;z-index:-1;background:#862e16;box-shadow:0 3px 5px #43160d36;border-radius:.15em;transform:rotate(-1deg)}
+#lines .sing .lit,#lines .sing .sung{color:#43170b;background:#ffca67;text-shadow:none;box-shadow:0 -.07em #ffca67,0 .07em #ffca67}
+#lines .sing .lit{background:linear-gradient(90deg,#ffca67 var(--fill),#ffe8bd var(--fill));box-shadow:0 -.07em #ffe8bd,0 .07em #ffe8bd}
+#lines [dir=rtl] .sing .lit{background:linear-gradient(270deg,#ffca67 var(--fill),#ffe8bd var(--fill))}
+@media(prefers-reduced-motion:reduce){#lines span.sing{transform:none}}
 #pager{border-bottom:0;padding-bottom:0;gap:1em}
 #pager button{font:inherit;border:1px solid #775837;background:transparent;border-radius:3px;padding:7px 12px;color:inherit;backdrop-filter:none}
 #pager button:disabled{opacity:.3}

@@ -36,10 +36,28 @@ final class Spectrum {
         }
         return Data(bands)
     }
-    func feed(_ l:Float,_ r:Float,rate:Double,emit:(Data)->Void) {
+    // Display a triggered trace from one channel. Avoid phase cancellation in stereo.
+    func trace() -> Data {
+        let x = vDSP.maximumMagnitude(left) >= vDSP.maximumMagnitude(right) ? left : right
+        // Pick the strongest rising zero crossing preceding the most recent 1280 samples.
+        var start = 768, slope:Float = 0
+        for j in 1...768 where x[j-1] <= 0 && x[j] > 0 && x[j]-x[j-1] > slope {
+            start = j
+            slope = x[j]-x[j-1]
+        }
+        var points = [UInt8](repeating:128,count:160)
+        for i in 0..<160 {
+            let offset = start + 8*i
+            var sum:Float = 0
+            for j in offset..<(offset+8) { sum += x[j] }
+            points[i] = UInt8(clamping:128 + Int((sum * (127.0/8)).rounded()))
+        }
+        return Data(points)
+    }
+    func feed(_ l:Float,_ r:Float,rate:Double,wave:Bool=false,emit:(Data)->Void) {
         left[pos]=l;right[pos]=r;pos+=1
         if pos==n {
-            emit(frame(rate))
+            emit(wave ? trace() : frame(rate))
             left.removeFirst(512);right.removeFirst(512)
             left += repeatElement(0,count:512);right += repeatElement(0,count:512);pos-=512
         }
@@ -71,7 +89,7 @@ final class Tap {
     var tap:AudioObjectID=0, device:AudioObjectID=0
     var io:AudioDeviceIOProcID?
     let meter = Spectrum()
-    func start(_ stream:NWConnection) -> Bool {
+    func start(_ stream:NWConnection, wave:Bool) -> Bool {
         let ids = spotify()
         guard !ids.isEmpty else{return false}
         let desc = CATapDescription(stereoMixdownOfProcesses:ids)
@@ -88,7 +106,7 @@ final class Tap {
             let stride = max(1,Int(b[0].mNumberChannels))
             let other = b.count>1 ? b[1].mData?.assumingMemoryBound(to:Float.self) : nil
             for j in 0..<Int(b[0].mDataByteSize)/4/stride {
-                meter.feed(a[j*stride],other?[j] ?? a[j*stride+stride-1],rate:fmt.mSampleRate){ data in
+                meter.feed(a[j*stride],other?[j] ?? a[j*stride+stride-1],rate:fmt.mSampleRate,wave:wave){ data in
                     let context = NWConnection.ContentContext(identifier:"fft",metadata:[NWProtocolWebSocket.Metadata(opcode:.binary)])
                     stream.send(content:data,contentContext:context,isComplete:true,completion:.idempotent)
                 }
@@ -114,6 +132,18 @@ if CommandLine.arguments.last=="--test" {
             }
         }
     }
+    for hz in [0,440] {
+        let m = Spectrum()
+        for j in 0..<2048 {
+            let v = Float(sin(Double(j)*2*Double.pi*Double(hz)/48000))
+            m.feed(0,v,rate:48000,wave:true){ trace in
+                let cycles = (1..<trace.count).filter { trace[$0-1] <= 128 && trace[$0] > 128 }.count
+                print("trace",hz,cycles)
+                precondition(trace.count==160)
+                precondition(hz==0 ? trace.allSatisfy{$0==128} : (11...12).contains(cycles))
+            }
+        }
+    }
     exit(0)
 }
 let token = CommandLine.arguments[1]
@@ -129,9 +159,10 @@ listener.newConnectionHandler = { c in
         switch state {
         case .ready:
             c.receiveMessage { data,_,_,_ in
-                guard data==Data(token.utf8) else{c.cancel();return}
+                let wave = data==Data((token+":wave").utf8)
+                guard wave || data==Data(token.utf8) else{c.cancel();return}
                 let t=Tap()
-                guard t.start(c) else{c.cancel();return}
+                guard t.start(c,wave:wave) else{c.cancel();return}
                 session=t
                 c.receiveMessage { _,_,_,_ in c.cancel() }
             }

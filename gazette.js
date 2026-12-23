@@ -1,10 +1,33 @@
+const splitter=new Intl.Segmenter(undefined,{granularity:'grapheme'})
+const glyphs=value=>Array.from(splitter.segment(value),x=>x.segment)
+// Keep each timed syllable intact, even when several syllables make up one word.
+function liquidWords(part){
+ const words=[]
+ let w
+ for(const s of part.Syllables){
+   const value=String(s.Text||'').trim()
+   if(!value)continue
+   if(!w){w={value:'',time:s.StartTime,end:s.EndTime,parts:[]};words.push(w)}
+   w.parts.push({value,time:s.StartTime,end:s.EndTime})
+   w.value+=value;w.end=s.EndTime
+   if(!s.IsPartOfWord)w=null
+ }
+ return words
+}
+function letters(w){
+ return (w.parts||[w]).flatMap(p=>{
+   const units=glyphs(p.value)
+   const span=Math.max(1,p.end-p.time)
+   return units.map((value,i)=>({value,time:p.time+i*span/units.length,end:p.time+(i+1)*span/units.length}))
+ })
+}
 // Liquid Lyrics custom-sync timestamps take precedence over line-synced providers.
 async function source(S,t){
  const id=t.uri.split(':')[2]
  for(const key of [t.uri,id]){
    const custom=JSON.parse(localStorage.getItem('liquid-lyrics-custom-sync:'+key)||'null')?.lyrics
    if(custom?.Type==='Syllable')return ['Liquid Lyrics · word sync',custom.Content.filter(l=>l.Lead).map(l=>({
-     time:l.Lead.StartTime,words:l.Lead.Syllables.map(s=>({time:s.StartTime,end:s.EndTime,value:s.Text}))
+     time:l.Lead.StartTime,words:liquidWords(l.Lead)
    }))]
    if(custom?.Type==='Line')return ['Liquid Lyrics',custom.Content.map(l=>({time:l.StartTime,value:l.Text}))]
  }
@@ -45,12 +68,18 @@ export function gazette($,S){
    for(const l of pages[n]){
      const row=document.createElement('div');row.dir='auto'
      for(const w of l.words){
-       const el=document.createElement('span');el.textContent=w.value
-       row.append(el,' ');visible.push({el,w})
+       const el=document.createElement('span')
+       const chars=letters(w)
+       for(const ch of chars){
+         ch.node=document.createElement('em');ch.node.textContent=ch.value;el.append(ch.node)
+       }
+       el.setAttribute('aria-label',w.value)
+       el.style.setProperty('--pop',String(1+Math.min(.25,1.1/chars.length)))
+       row.append(el,' ');visible.push({el,w,chars})
      }
      sheet.append(row)
    }
-   body.replaceChildren(sheet)
+   body.replaceChildren(sheet);body.scrollTop=0
    if(prev!==-1&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
      sheet.animate([{transform:'perspective(850px) rotateY('+((prev<n?1:-1)*63)+'deg)',filter:'brightness(.7)',opacity:.3},{transform:'perspective(850px) rotateY(0)',filter:'brightness(1)',opacity:1}],{duration:390,easing:'ease-out'})
    $('#folio').textContent='Page '+(n+1)+' / '+pages.length
@@ -63,10 +92,21 @@ export function gazette($,S){
  function tick(ms){
    if(!sync||!pages.length)return
    if(following)show(Math.max(0,pages.findLastIndex(p=>p[0].time<=ms)))
-   for(const {el,w} of visible){
+   for(const {el,w,chars} of visible){
      const state=ms<w.time?'':ms<w.end?'sing':'read'
-     if(el.className!==state)el.className=state
-     if(state==='sing')el.style.setProperty('--fill',100*(ms-w.time)/Math.max(1,w.end-w.time)+'%')
+     if(el.className!==state){
+       el.className=state
+       if(state==='sing'&&following){
+         const box=el.getBoundingClientRect(),area=body.getBoundingClientRect()
+         if(box.bottom>area.bottom-5||box.top<area.top+5)body.scrollTop+=box.top-area.top-area.height*.4
+       }
+     }
+     if(state!=='sing')continue
+     for(const ch of chars){
+       const part=ms<ch.time?'':ms<ch.end?'lit':'sung'
+       if(ch.node.className!==part)ch.node.className=part
+       if(part==='lit')ch.node.style.setProperty('--fill',(ms-ch.time)*100/(ch.end-ch.time)+'%')
+     }
    }
  }
  async function load(t){
@@ -82,12 +122,12 @@ export function gazette($,S){
    if(v!==version)return
    if(!lines.length){body.textContent=label;return}
    sync=Number.isFinite(lines[0].time)
-   status.textContent=label+(sync&&!lines[0].words?' · estimated word timing':'')
+   status.textContent=label+(sync?(lines[0].words?' · interpolated letters':' · estimated word & letter timing'):'')
    let page=[],size=0
    for(const [i,l] of lines.entries()){
      if(!l.words){
        const words=(l.value||'').trim().split(/\s+/).filter(Boolean)
-       const weights=words.map(w=>Math.sqrt(w.length)),sum=weights.reduce((a,b)=>a+b,0)
+       const weights=words.map(w=>Math.sqrt(glyphs(w).length)),sum=weights.reduce((a,b)=>a+b,0)
        const span=Math.min((lines[i+1]?.time??S.Player.getDuration())-l.time,Math.max(1700,words.length*600))
        let pos=l.time
        l.words=words.map((value,j)=>{const time=pos;pos+=span*weights[j]/sum;return {time,end:pos,value}})

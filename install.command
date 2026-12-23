@@ -16,6 +16,10 @@ spicetify config current_theme Afterhours inject_theme_js 1 inject_css 1 replace
 bash liquid.sh
 spicetify apply -n
 launchctl bootout "gui/$UID/local.afterhours.meter" 2>/dev/null || true
+for attempt in {1..20}; do
+  if ! launchctl print "gui/$UID/local.afterhours.meter" >/dev/null 2>&1; then break; fi
+  sleep .25
+done
 cp meter "$app/meter"
 cat > "$agent" <<PLIST
 <plist version="1.0"><dict>
@@ -25,5 +29,8 @@ cat > "$agent" <<PLIST
 </dict></plist>
 PLIST
 chmod 600 "$agent"
-launchctl bootstrap "gui/$UID" "$agent"
+if ! launchctl bootstrap "gui/$UID" "$agent"; then
+  sleep 2
+  launchctl bootstrap "gui/$UID" "$agent"
+fi
 spicetify restart

@@ -4,7 +4,8 @@
   "main": "theme.js",
   "scripts": {
     "test": "bash compile.sh",
-    "build": "esbuild main.js --bundle --loader:.jpg=dataurl --loader:.css=text --outfile=theme.js --minify"
+    "build": "esbuild main.js --bundle --loader:.jpg=dataurl --loader:.css=text --outfile=theme.js --minify",
+    "verify": "npm run build && npm test && node check.cjs && node studio-test.cjs"
   },
   "keywords": [],
   "author": "",

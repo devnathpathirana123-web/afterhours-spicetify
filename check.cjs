@@ -3,7 +3,7 @@ const {chromium}=require('playwright')
 const b=await chromium.launch({args:['--enable-unsafe-swiftshader']})
 try{
 const p=await b.newPage({viewport:{width:1280,height:760}})
-p.on('pageerror',console.error)
+const errors=[];p.on('pageerror',e=>errors.push(e.message))
 await p.route("**/*",r=>r.fulfill({body:"<html></html>",contentType:"text/html"}));await p.goto("https://local.test/")
 await p.setContent('<div class="Root__main-view" style="position:fixed;inset:0"></div>')
 await p.evaluate(()=>{
@@ -39,6 +39,17 @@ await p.click('#close');await p.click('.hit[data-act=lyrics]');await p.waitForSe
 console.log('word sync, page flip, follow and laptop passed')
 
 console.log(await p.locator('strong').textContent())
-await p.click("#close");await p.click("#focus");await p.getByText("↙  Studio").click({timeout:2500});await p.waitForSelector("#browse")
+await p.click("#close");await p.click("#focus");await p.getByText("Vinyl mode").click({timeout:2500});await p.waitForSelector("#browse")
+await p.evaluate(()=>{const h=Spicetify.Platform.History;h.push=path=>h.location.pathname=path;h.push('/playlist/demo');window.dispatchEvent(new Event('resize'))})
+await p.getByRole('button',{name:'Vinyl mode'}).click()
+await p.waitForSelector('#browse')
+assert.equal(await p.evaluate(()=>Spicetify.Platform.History.location.pathname),'/')
+await p.click('#queue')
+for(const hidden of [true,false]){
+ await p.evaluate(v=>{Object.defineProperty(document,'hidden',{value:v,configurable:true});document.dispatchEvent(new Event('visibilitychange'))},hidden)
+}
+assert.ok(await p.locator('#upcoming').isVisible())
+assert.deepEqual(errors,[])
+console.log('Vinyl mode from regular Home and playlist, background panel preservation passed')
 }finally{await b.close()}
 })()

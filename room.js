@@ -2,7 +2,7 @@ import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import {gsap} from 'gsap'
-export function room(host,action){
+export function room(host){
  const scene=new T.Scene(), cam=new T.OrthographicCamera(-7,7,4,-4,.1,80)
  const gl=new T.WebGLRenderer({alpha:true,antialias:true})
  host.append(gl.domElement)
@@ -35,8 +35,13 @@ export function room(host,action){
    g.addColorStop(0,'#000');g.addColorStop(1,'#0000');c.fillStyle=g;c.fillRect(0,0,256,256)
  })
  mesh(deck,new T.PlaneGeometry(4.55,4.55),new T.MeshBasicMaterial({map:shadow,transparent:true,depthWrite:false}),-.49,.51,0).rotation.x=-Math.PI/2
- const lamp=new T.PointLight(0xffac60,62,16);lamp.position.set(-5,5,2);scene.add(lamp)
+ const bounce=new T.PointLight(0xffac60,62,16);bounce.position.set(-5,5,2);scene.add(bounce)
  const sky=new T.DirectionalLight(0xffdfb4,.9);sky.position.set(3,5,-5);scene.add(sky)
+ function light(i){
+   bounce.color.setHex([0xffae65,0xff8844,0xffb094][i])
+   sky.color.setHex([0xffdfb4,0x9ebfff,0xe2afff][i])
+   metal.color.setHex([0xe7b777,0xf4d1a6,0xf4bb93][i])
+ }
  const cx=-.49
  for(let [y,r,h,m] of [[.65,1.87,.1,black],[.73,1.84,.11,metal],[.79,1.81,.035,black],[.88,.034,.21,metal]])disc(deck,r,h,m,cx,y,0)
  for(let j=0;j<3;j++)disc(deck,1.845,.009,black,cx,.701+j*.028,0)
@@ -65,25 +70,48 @@ export function room(host,action){
    c.fillStyle='#ffebca';c.font='italic 62px Georgia';c.fillText('Afterhours',88,449)
  })
  const label=face(vinyl,.585,fallback,.029)
+ // The record has a pressed center, a printed paper ring and a separate steel spindle.
+ for(const [r,size,color] of [[.583,.008,0x160e0a],[.547,.004,0xe6cc9d],[.145,.007,0x59402c]]){
+   mesh(vinyl,new T.TorusGeometry(r,size,6,100),color,0,.035,0).rotation.x=-Math.PI/2
+ }
+ disc(vinyl,.061,.014,0x201a13,0,.039,0)
+ function printLabel(source){
+   return canvas(512,512,c=>{
+     c.fillStyle='#dec598';c.fillRect(0,0,512,512)
+     c.save();c.beginPath();c.arc(256,256,224,0,Math.PI*2);c.clip()
+     c.drawImage(source,25,25,462,462)
+     c.fillStyle='#76401723';c.fillRect(0,0,512,512);c.restore()
+     c.fillStyle='#36251c';c.font='bold 15px monospace';c.textAlign='center'
+     const line='A F T E R H O U R S     •     S T E R E O     •     3 3 ⅓     R P M     •     S I D E   A     •     '
+     c.translate(256,256)
+     for(const letter of line){c.fillText(letter,0,-227);c.rotate(2*Math.PI/line.length)}
+   })
+ }
  const jacket=host.querySelector('#jacket'),artwork=host.querySelector('#artwork')
  const screen=host.querySelector('#screen')
  let tl,art=fallback,stamp=0,busy=false
- function change(url,animate){
+ function change(url,animate,title){
    const id=++stamp
    function set(t){if(id!==stamp){t.dispose();return}
      if(art!==fallback)art.dispose()
-     art=label.material.map=t;artwork.src=t.image.src||t.image.toDataURL();host.getRootNode().querySelector("#fad-art-image").src=artwork.src
+     if(label.material.map!==fallback)label.material.map.dispose()
+     art=t;label.material.map=printLabel(t.image)
+     artwork.src=t.image.src||t.image.toDataURL()
+     artwork.alt=title||'Afterhours'
+     host.getRootNode().querySelector("#fad-art-image").src=artwork.src
    }
    set(fallback)
-   if(url)new T.TextureLoader().load(url,t=>{t.colorSpace=T.SRGBColorSpace;set(t)})
+   if(url)new T.TextureLoader().load(url,t=>{t.colorSpace=T.SRGBColorSpace;set(t)},undefined,()=>{
+     if(id===stamp){artwork.src=url;host.getRootNode().querySelector('#fad-art-image').src=url}
+   })
    tl?.kill();busy=animate
    vinyl.position.set(cx,.84,0);vinyl.rotation.x=0;gsap.set(jacket,{yPercent:0})
    if(!animate)return
    // Lift the jacket clear of the crate, slide the LP sideways, then lower it.
-   vinyl.position.set(5.04,5.1,-.28);vinyl.rotation.x=Math.PI/2
+   vinyl.position.set(5.04,4.36,-.28);vinyl.rotation.set(Math.PI/2,0,0)
    vinyl.scale.setScalar(.70);vinyl.visible=false;arm.rotation.y=-.1
    tl=gsap.timeline({defaults:{ease:'power2.inOut'},onComplete:()=>busy=false})
-     .to(jacket,{yPercent:-138,duration:.48})
+     .to(jacket,{yPercent:-116,duration:.48})
      .set(vinyl,{visible:true})
      .to(vinyl.position,{x:2.28,duration:.73})
      .to(jacket,{yPercent:0,duration:.68},1.12)
@@ -101,5 +129,5 @@ export function room(host,action){
    }
    paint(screen);gl.render(scene,cam)
  }
- return {change,render}
+ return {change,render,light}
 }
